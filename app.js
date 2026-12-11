@@ -1,5 +1,5 @@
 // ==========================================================================
-// あさタクシー 営業先エリアマップ アプリケーションロジック (2026年11月度 進捗＆残り可視化版)
+// あさタクシー 営業先エリアマップ（2026年12月）
 // ==========================================================================
 
 // 定数定義
@@ -104,7 +104,7 @@ function createPinIcon(category, isVisited) {
 function buildPopupContent(item) {
     const color = CATEGORY_COLORS[item.category] || CATEGORY_COLORS["その他"];
     const isVisited = item.status === "訪問済";
-    const statusText = isVisited ? `✔ 11月訪問済 (${item.latest_visit || "日付確認"})` : `🔥 11月未接触（残り対象）`;
+    const statusText = isVisited ? `✓ 12月訪問済（${item.latest_visit}）` : '12月は未訪問';
     const statusClass = isVisited ? "visited" : "unvisited";
     
     const distText = (item.distance !== null && item.distance !== undefined) 
@@ -155,7 +155,7 @@ function buildPopupContent(item) {
                 </div>` : ''}
                 ${item.latest_visit ? `
                 <div class="meta-row">
-                    <span class="meta-label">前回訪問:</span>
+                    <span class="meta-label">最新訪問:</span>
                     <span class="meta-value">${item.latest_visit}</span>
                 </div>` : ''}
                 ${item.first_visit ? `
@@ -189,7 +189,7 @@ async function initApp() {
     // もしグローバルに無ければ fetch で取得を試みる
     if (!data || !Array.isArray(data) || data.length === 0) {
         try {
-            const resp = await fetch('map_data.json');
+            const resp = await fetch('map_data.json?v=20261211');
             if (resp.ok) {
                 data = await resp.json();
             }
@@ -249,7 +249,13 @@ async function initApp() {
     setupEventListeners();
 
     // 5. 初期フィルタ適用
-    applyFilters();
+    if (new URLSearchParams(location.search).get('view') === 'unvisited') {
+        currentFilters.status = '未接触';
+    }
+    if (window.matchMedia('(max-width: 640px)').matches) {
+        document.getElementById('remainHud').classList.add('collapsed');
+    }
+    applyFilters(true);
 }
 
 // バッジ数字・進捗バー・残り件数パネルの更新
@@ -300,7 +306,7 @@ function updateStatsBadges() {
 
     // 進捗バー
     document.getElementById('progressPercent').textContent = `${pct}%`;
-    document.getElementById('progressDetailText').textContent = `完了 ${visited}件 / 残り ${unvisited}件`;
+    document.getElementById('progressDetailText').textContent = `訪問済 ${visited}件 / 全${total}件`;
     document.getElementById('progressBarFill').style.width = `${pct}%`;
 
     // ステータスチップ
@@ -350,13 +356,10 @@ function syncChipUI() {
     // クイック残り表示ボタンのアクティブ状態
     const btnQuick = document.getElementById('btnQuickRemaining');
     if (btnQuick) {
-        if (currentFilters.status === "未接触") {
-            btnQuick.classList.add('active');
-            btnQuick.textContent = "✔ 全件表示に戻す";
-        } else {
-            btnQuick.classList.remove('active');
-            btnQuick.textContent = "⚠️ 残りのみ表示";
-        }
+        const active = showingAllUnvisited();
+        btnQuick.classList.toggle('active', active);
+        btnQuick.setAttribute('aria-pressed', String(active));
+        btnQuick.textContent = active ? '全件表示に戻す' : '未訪問のみ表示';
     }
 
     // HUD内カテゴリボタンのアクティブ状態
@@ -383,7 +386,12 @@ function syncChipUI() {
 // ==========================================================================
 // フィルター適用処理
 // ==========================================================================
-function applyFilters() {
+function showingAllUnvisited() {
+    return currentFilters.status === '未接触' && currentFilters.category === 'all'
+        && currentFilters.distance === 'all' && !currentFilters.search.trim();
+}
+
+function applyFilters(fit = false) {
     syncChipUI();
     markerLayer.clearLayers();
     const filteredMarkers = [];
@@ -415,10 +423,8 @@ function applyFilters() {
         if (searchLower) {
             const matchName = (d.name || "").toLowerCase().includes(searchLower);
             const matchAddr = (d.address || "").toLowerCase().includes(searchLower);
-            const matchContact = (d.contact_person || "").toLowerCase().includes(searchLower);
             const matchCorp = (d.corp || "").toLowerCase().includes(searchLower);
-            const matchNote = (d.note || "").toLowerCase().includes(searchLower);
-            if (!matchName && !matchAddr && !matchContact && !matchCorp && !matchNote) {
+            if (!matchName && !matchAddr && !matchCorp) {
                 return;
             }
         }
@@ -442,6 +448,13 @@ function applyFilters() {
 
     // ドロワー内のリスト再描画
     renderDrawerList(filteredMarkers);
+    if (fit && count) {
+        map.closePopup();
+        map.fitBounds(filteredMarkers.map(m => m.marker.getLatLng()), {
+            paddingTopLeft: [24, 50], paddingBottomRight: [34, 74],
+            maxZoom: 15, animate: false
+        });
+    }
 }
 
 // ==========================================================================
@@ -485,7 +498,7 @@ function renderDrawerList(filteredMarkers) {
         const isVisited = d.status === "訪問済";
         const badgeBg = isVisited ? "#ecfdf5" : "#fff7ed";
         const badgeColor = isVisited ? "#065f46" : "#9a3412";
-        const badgeText = isVisited ? `✔ 11月済 (${d.latest_visit || ""})` : `🔥 残り未接触`;
+        const badgeText = isVisited ? `✓ 訪問済 ${d.latest_visit.slice(5).replace('-', '/')}` : '12月未訪問';
 
         const card = document.createElement('div');
         card.className = 'drawer-item-card';
@@ -534,22 +547,24 @@ function setupEventListeners() {
             const filterType = btn.getAttribute('data-filter');
             const filterVal = btn.getAttribute('data-val');
             currentFilters[filterType] = filterVal;
-            applyFilters();
+            applyFilters(true);
         });
     });
 
-    // ヘッダー「🔥 残りあと X 件」ピル & 「⚠️ 残りのみ表示」ボタン
-    const toggleRemainingOnly = () => {
-        if (currentFilters.status === "未接触") {
-            currentFilters.status = "all";
-        } else {
-            currentFilters.status = "未接触";
-        }
-        applyFilters();
+    // 全体の未訪問件数と一致するよう検索条件を解除する。
+    const showGlobal = (status) => {
+        currentFilters = { category: 'all', distance: 'all', search: '', status };
+        document.getElementById('searchInput').value = '';
+        document.getElementById('clearSearch').style.display = 'none';
+        document.querySelector('.filter-bar').scrollLeft = 0;
+        document.getElementById('remainHud').classList.add('collapsed');
+        closeDrawer();
+        applyFilters(true);
     };
 
-    document.getElementById('pillRemaining').addEventListener('click', toggleRemainingOnly);
-    document.getElementById('btnQuickRemaining').addEventListener('click', toggleRemainingOnly);
+    document.getElementById('pillRemaining').addEventListener('click', () => showGlobal('未接触'));
+    document.getElementById('btnQuickRemaining').addEventListener('click', () =>
+        showGlobal(showingAllUnvisited() ? 'all' : '未接触'));
 
     document.getElementById('pillVisited').addEventListener('click', () => {
         if (currentFilters.status === "訪問済") {
@@ -557,7 +572,7 @@ function setupEventListeners() {
         } else {
             currentFilters.status = "訪問済";
         }
-        applyFilters();
+        applyFilters(true);
     });
 
     // マップ左上・左下HUDの開閉トグル
@@ -576,7 +591,7 @@ function setupEventListeners() {
                 currentFilters.category = cat;
                 currentFilters.status = "未接触";
             }
-            applyFilters();
+            applyFilters(true);
         });
     });
 
@@ -591,7 +606,7 @@ function setupEventListeners() {
                 currentFilters.distance = dist;
                 currentFilters.status = "未接触";
             }
-            applyFilters();
+            applyFilters(true);
         });
     });
 
@@ -602,14 +617,14 @@ function setupEventListeners() {
     searchInput.addEventListener('input', (e) => {
         currentFilters.search = e.target.value;
         clearBtn.style.display = e.target.value ? 'flex' : 'none';
-        applyFilters();
+        applyFilters(true);
     });
 
     clearBtn.addEventListener('click', () => {
         searchInput.value = '';
         currentFilters.search = '';
         clearBtn.style.display = 'none';
-        applyFilters();
+        applyFilters(true);
     });
 
     // フローティングボタン: 営業所へ移動

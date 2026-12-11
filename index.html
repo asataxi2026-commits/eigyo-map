@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>あさタクシー 営業先エリアマップ | 最新11月進捗連動</title>
-    <meta name="description" content="あさタクシー営業先管理シート連動・11月最新進捗＆残り件数リアルタイム可視化マップ（スマートフォン対応）">
+    <title>あさタクシー 営業先マップ | 2026年12月</title>
+    <meta name="description" content="12月の訪問進捗と未訪問の営業先を地図と一覧で確認できます。">
     
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
     
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261211">
 </head>
 <body>
     <!-- Top Control Bar -->
@@ -25,14 +25,14 @@
                 <span class="brand-icon">🚖</span>
                 <div class="brand-text">
                     <h1>あさタクシー 営業先マップ</h1>
-                    <span class="sub-text">2026年11月度 進捗管理連動版</span>
+                    <span class="sub-text">2026年12月11日時点</span>
                 </div>
             </div>
             <div class="header-stats" id="headerStats">
                 <span class="stat-pill">全 <strong id="totalCount">0</strong></span>
-                <span class="stat-pill visited" id="pillVisited" title="タップで11月訪問済のみ表示">済 <strong id="visitedCount">0</strong></span>
-                <button type="button" class="stat-pill unvisited remain-highlight" id="pillRemaining" title="タップで残り（未接触）のみをマップ表示">
-                    🔥 残りあと <strong id="unvisitedCount">0</strong> 件
+                <button type="button" class="stat-pill visited" id="pillVisited" title="12月訪問済みで絞り込み">訪問済 <strong id="visitedCount">0</strong></button>
+                <button type="button" class="stat-pill unvisited remain-highlight" id="pillRemaining" title="12月の未訪問先をすべて表示">
+                    未訪問 <strong id="unvisitedCount">0</strong> 件
                 </button>
             </div>
         </div>
@@ -40,21 +40,21 @@
         <!-- Overall Progress Bar Row -->
         <div class="progress-overview-row">
             <div class="progress-label-group">
-                <span class="progress-title">11月進捗率 <strong id="progressPercent">0%</strong></span>
+                <span class="progress-title">12月進捗率 <strong id="progressPercent">0%</strong></span>
                 <span class="progress-sub" id="progressDetailText">完了 0件 / 残り 0件</span>
             </div>
-            <div class="progress-track" title="11月営業進捗ゲージ">
+            <div class="progress-track" title="12月の訪問進捗">
                 <div class="progress-fill" id="progressBarFill" style="width: 0%;"></div>
             </div>
-            <button type="button" id="btnQuickRemaining" class="btn-quick-remain" title="残り（未接触）のみをマップにピン表示">
-                ⚠️ 残りのみ表示
+            <button type="button" id="btnQuickRemaining" class="btn-quick-remain" aria-pressed="false">
+                未訪問のみ表示
             </button>
         </div>
 
         <!-- Search Bar -->
         <div class="search-container">
             <span class="search-icon">🔍</span>
-            <input type="text" id="searchInput" placeholder="事業所名・病院名・住所・担当者で検索..." autocomplete="off">
+            <input type="text" id="searchInput" placeholder="事業所名・病院名・住所・法人名で検索" autocomplete="off">
             <button id="clearSearch" class="clear-btn" style="display:none;" aria-label="検索クリア">✕</button>
         </div>
 
@@ -63,8 +63,8 @@
             <!-- Status Filters (Placed first for quick access to Remaining) -->
             <div class="filter-group">
                 <button class="chip status-chip active" data-filter="status" data-val="all">すべて表示</button>
-                <button class="chip status-chip chip-unvisited" data-filter="status" data-val="未接触">🔥 残り未接触 (<span id="chipRemainCount">0</span>)</button>
-                <button class="chip status-chip chip-visited" data-filter="status" data-val="訪問済">✔ 11月訪問済 (<span id="chipVisitedCount">0</span>)</button>
+                <button class="chip status-chip chip-unvisited" data-filter="status" data-val="未接触">未訪問 (<span id="chipRemainCount">0</span>)</button>
+                <button class="chip status-chip chip-visited" data-filter="status" data-val="訪問済">✓ 12月訪問済 (<span id="chipVisitedCount">0</span>)</button>
             </div>
 
             <div class="divider-v"></div>
@@ -98,12 +98,12 @@
         <div class="remain-hud-header" id="remainHudToggle" title="タップで詳細を開閉">
             <div class="remain-hud-title">
                 <span class="remain-dot"></span>
-                <span>11月 残り営業先: <strong>あと <span id="hudRemainTotal">0</span> 件</strong></span>
+                <span>12月の未訪問 <strong><span id="hudRemainTotal">0</span> 件</strong></span>
             </div>
             <button type="button" class="remain-hud-toggle-btn" id="btnHudCollapse" aria-label="パネル開閉">▼</button>
         </div>
         <div class="remain-hud-body" id="remainHudBody">
-            <div class="remain-hud-subtitle">カテゴリ別の残り件数（タップで未接触を絞込）</div>
+            <div class="remain-hud-subtitle">カテゴリを選んで未訪問先を表示</div>
             <div class="remain-cat-grid">
                 <button type="button" class="remain-cat-item cat-border-kyotaku" data-cat="居宅">
                     <span class="rc-name">居宅</span>
@@ -158,7 +158,7 @@
                 <h3 class="drawer-title">絞り込み一覧 (<span id="drawerCount">0</span>件 / 残り<span id="drawerRemainCount">0</span>件)</h3>
                 <div class="drawer-actions">
                     <select id="sortSelect" class="sort-select">
-                        <option value="unvisited_first">残り（未接触）・近い順</option>
+                        <option value="unvisited_first">未訪問優先・近い順</option>
                         <option value="distance_asc">距離が近い順</option>
                         <option value="latest_desc">最新訪問日が新しい順</option>
                         <option value="name_asc">名称順</option>
@@ -175,8 +175,8 @@
     <!-- Leaflet JS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <!-- Map Data -->
-    <script src="data_all.js"></script>
+    <script src="data_all.js?v=20261211"></script>
     <!-- Custom Application Logic -->
-    <script src="app.js"></script>
+    <script src="app.js?v=20261211"></script>
 </body>
 </html>

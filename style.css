@@ -1023,3 +1023,32 @@ html, body {
         font-size: 0.84rem;
     }
 }
+
+#map { min-height: 0; flex: 1 1 0; }
+.btn-quick-remain {
+    background: #c2410c;
+    color: white;
+    font-size: .87rem;
+    padding: 8px 14px;
+    min-height: 42px;
+}
+.btn-quick-remain.active { background: #075985; border-color: #7dd3fc; }
+.pin-unvisited-ring { animation: none; border: 0; }
+.header-top { flex-wrap: wrap; }
+@media (max-width: 640px) {
+    .header-top { gap: 4px; }
+    .brand { width: 100%; gap: 5px; }
+    .brand-icon { font-size: 1rem; }
+    .brand-text { display: flex; flex: 1; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .brand-text h1 { font-size: .83rem; }
+    .header-stats { width: 100%; justify-content: space-between; }
+    .stat-pill { flex: 1; text-align: center; font-size: .76rem; }
+    .btn-quick-remain { padding: 6px 9px; font-size: .8rem; }
+    .progress-track { min-width: 16px; }
+    .drawer-title-row { flex-wrap: wrap; gap: 6px; }
+    .remain-hud { max-width: calc(100vw - 148px); max-height: 49dvh; overflow-y: auto; }
+    .remain-hud-toggle-btn { flex-shrink: 0; }
+    .remain-hud-title { gap: 4px; }
+    .remain-hud-title strong { white-space: nowrap; }
+    .search-container input { font-size: 16px; }
+}
